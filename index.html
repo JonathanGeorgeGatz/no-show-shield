@@ -4,48 +4,124 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The No-Show Shield — free offline tool</title>
+<meta name="description" content="Free, offline: what no-shows and late cancellations really cost, from your own appointment export. Build It With AI, Episode 10.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23123f42'/%3E%3Cpath d='M14 44h36' stroke='%23d4a64a' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M17 41a15 15 0 0 1 30 0z' fill='%23d4a64a'/%3E%3Ccircle cx='32' cy='22' r='3.5' fill='%23d4a64a'/%3E%3C/svg%3E">
 <style>
-  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;line-height:1.55;color:#222}
-  h1{font-size:1.7em;margin-bottom:.2em}
-  h2{font-size:1.15em;margin-top:1.6em}
-  a.dl{display:inline-block;background:#2E66E8;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:600;margin:.6em 1em .6em 0}
-  a.dl.alt{background:#555}
-  code{background:#f0f2f6;padding:1px 5px;border-radius:4px;font-size:.92em}
-  ul{padding-left:1.2em}
-  li{margin:.35em 0}
-  .note{color:#666;font-size:.9em;margin-top:2.2em}
+:root{
+  --bg:#efe9dc; --paper:#fbf8f1; --paper-2:#f4eee2; --ink:#1c2626; --mute:#56625f; --dim:#86908c; --line:#ddd4c3; --line-2:#e9e2d4;
+  --leather:#123f42; --leather-2:#0d3134; --stitch:rgba(226,198,130,.55);
+  --brass:#a87a26; --brass-hi:#d4a64a; --brass-lo:#7a5413; --brass-ink:#1d1606;
+  --teal:#1c6b6a; --teal-soft:#dcebe7; --tbtn:#123f42; --tbtn-ink:#efe6d0;
+  --good:#1f7a55; --good-bg:#e2f1e8; --warn:#9a5a0c; --warn-bg:#f8ecd7; --bad:#a3322a; --bad-bg:#f7e4e1;
+  --shadow:0 1px 0 rgba(28,38,38,.05),0 14px 30px -18px rgba(18,63,66,.45);
+  --serif:Charter,"Bitstream Charter","Iowan Old Style","Palatino Linotype",Georgia,serif;
+  --sans:-apple-system,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#0c1416; --paper:#131e20; --paper-2:#192729; --ink:#ece6d8; --mute:#a9b3ae; --dim:#73807c; --line:#26383a; --line-2:#1d2d2f;
+  --leather:#081d1f; --leather-2:#051416; --brass:#d4a64a; --brass-hi:#e9c477; --brass-lo:#a87a26; --brass-ink:#1d1606;
+  --teal:#5cb8b2; --teal-soft:#14302f; --tbtn:#5cb8b2; --tbtn-ink:#061a1a;
+  --good:#5fcf98; --good-bg:#10291f; --warn:#e8ac5a; --warn-bg:#2d2110; --bad:#f08178; --bad-bg:#311716;
+  --shadow:0 1px 0 rgba(0,0,0,.3),0 16px 34px -18px rgba(0,0,0,.75);}}
+:root[data-theme=dark]{
+  --bg:#0c1416; --paper:#131e20; --paper-2:#192729; --ink:#ece6d8; --mute:#a9b3ae; --dim:#73807c; --line:#26383a; --line-2:#1d2d2f;
+  --leather:#081d1f; --leather-2:#051416; --brass:#d4a64a; --brass-hi:#e9c477; --brass-lo:#a87a26; --brass-ink:#1d1606;
+  --teal:#5cb8b2; --teal-soft:#14302f; --tbtn:#5cb8b2; --tbtn-ink:#061a1a;
+  --good:#5fcf98; --good-bg:#10291f; --warn:#e8ac5a; --warn-bg:#2d2110; --bad:#f08178; --bad-bg:#311716;
+  --shadow:0 1px 0 rgba(0,0,0,.3),0 16px 34px -18px rgba(0,0,0,.75);}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:900px;margin:0 auto;padding:0 16px}
+.lobby{background:radial-gradient(800px 260px at 85% -20%,rgba(212,166,74,.2),transparent 60%),linear-gradient(180deg,var(--leather),var(--leather-2));color:#efe6d0;padding-bottom:58px;position:relative}
+.lobby:after{content:"";position:absolute;left:10px;right:10px;bottom:10px;top:62px;border:1.5px dashed var(--stitch);border-radius:14px;pointer-events:none}
+.nav{display:flex;align-items:center;gap:12px;height:62px;position:relative;z-index:1}
+.mark{display:flex;align-items:center;gap:10px;font:700 17px var(--serif);white-space:nowrap}
+.sp{flex:1}
+.nav a{color:rgba(239,230,208,.78);text-decoration:none;font-weight:600;font-size:14px;white-space:nowrap}
+.nav a:hover{color:#fff}
+.tbtn{appearance:none;border:1px solid rgba(239,230,208,.3);background:transparent;color:#efe6d0;border-radius:999px;padding:6px 12px;font:700 14px var(--sans);cursor:pointer}
+@media(max-width:560px){.hide-s{display:none}}
+.hero{position:relative;z-index:1;padding:26px 12px 0}
+.eyebrow{font:700 12px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:#e9c477}
+h1{font:600 clamp(30px,5.4vw,50px)/1.08 var(--serif);margin:12px 0 14px}
+h1 em{color:#e9c477}
+.sub{color:rgba(239,230,208,.84);font-size:17px;margin:0;max-width:62ch}
+.desk{position:relative;z-index:2;margin-top:-34px;background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:20px 22px;display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.desk .t{flex:1 1 300px}
+.desk strong{display:block;font:600 20px var(--serif)}
+.desk small{color:var(--mute);font-size:14px}
+.btn{display:inline-block;text-decoration:none;border-radius:10px;padding:12px 18px;font:700 15px var(--sans);white-space:nowrap}
+.btn.brass{background:linear-gradient(180deg,#e7c06a,#c09036);color:#1d1606;border:1px solid #9a6f1f;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 18px -10px rgba(122,84,19,.8)}
+.btn.plain{background:var(--paper-2);color:var(--ink);border:1px solid var(--line)}
+.keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:26px 0 10px}
+@media(max-width:640px){.keys{grid-template-columns:1fr}}
+.keytag{text-align:center;padding-top:18px;position:relative}
+.keytag:before{content:"";position:absolute;top:0;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3c9,#8a6116)}
+.keytag:after{content:"";position:absolute;top:10px;left:50%;width:2px;height:12px;margin-left:-1px;background:#c9a24f}
+.keytag span{display:block;background:linear-gradient(160deg,#f1d792,#c9963c 60%,#e1bb68);color:#1d1606;border-radius:22px 22px 10px 10px;padding:14px 12px 12px;box-shadow:0 10px 16px -10px rgba(0,0,0,.6)}
+.keytag b{display:block;font:700 28px var(--serif);line-height:1.1}
+.keytag small{display:block;font:600 12.5px var(--sans);opacity:.85;margin-top:3px}
+h2{font:600 22px var(--serif);margin:34px 0 10px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:6px 20px}
+.card ul{margin:0;padding:0;list-style:none}
+.card li{padding:11px 0;border-top:1px dashed var(--line);display:flex;gap:12px}
+.card li:first-child{border-top:0}
+.card li i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--brass);margin-top:9px}
+code{font:13px var(--mono);background:var(--paper-2);border:1px solid var(--line-2);padding:1px 6px;border-radius:5px}
+p.body{color:var(--ink);margin:0}
+.note{color:var(--dim);font-size:13.5px;margin-top:30px;border-top:1px solid var(--line);padding:22px 0 46px}
+.note a{color:var(--mute)}
 </style>
 </head>
 <body>
-<h1>The No-Show Shield</h1>
-<p>One HTML file, fully offline: paste your appointment export and see what no-shows and late
+<header class="lobby"><div class="wrap">
+  <nav class="nav"><span class="mark"><svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 44h36" stroke="#d4a64a" stroke-width="5" stroke-linecap="round"/><path d="M17 41a15 15 0 0 1 30 0z" fill="#d4a64a"/><circle cx="32" cy="22" r="3.5" fill="#d4a64a"/></svg>The No-Show Shield</span><span class="sp"></span>
+  <a class="hide-s" href="https://jonathangeorgegatz.github.io/tools/">More free tools</a><a class="hide-s" href="https://www.youtube.com/@jonathangatz" target="_blank" rel="noopener">YouTube</a>
+  <button class="tbtn" id="theme" aria-label="Toggle dark mode">◐</button></nav>
+  <div class="hero"><div class="eyebrow">Build It With AI · Episode 10 · free, offline, no account</div>
+  <h1>The No-Show Shield — <em>what empty chairs really cost.</em></h1>
+  <p class="sub">One HTML file, fully offline: drop in your appointment export and see what no-shows and late
 cancellations actually cost — re-filled slots credited back, proper cancellations counted as free,
 the repeat offenders listed next to what they spend, and a deposit policy back-tested against your
-own history before you bet your goodwill on one.</p>
-<p>
-<a class="dl" href="No_Show_Shield.html" download>Download the tool (one file)</a>
-<a class="dl alt" href="No_Show_Shield_BUNDLE.zip">Full bundle (58&nbsp;KB zip)</a>
-</p>
-<h2>What's in the bundle</h2>
-<ul>
-<li><code>No_Show_Shield.html</code> — the tool; open it in any browser, nothing is uploaded anywhere</li>
-<li>The three exact prompts typed on camera, and the written spec</li>
-<li>Fictional sample data (Copperpaw Grooming Co. — 2,260 invented appointments, @example.com)</li>
-<li><code>engine_v1.js</code> — the first build, kept verbatim, bugs and all</li>
-<li><code>checker.py</code> — the independent Python implementation used to verify the engine</li>
-</ul>
-<h2>What it found on the sample business</h2>
-<ul>
-<li>The first build said missed appointments cost <strong>$12,267</strong> a year — wrong in both directions at once: 90 of 132 real no-shows were invisible to it (spelling variants) while 199 cancellations were charged at full price, including 162 that cost nothing</li>
-<li>The real number: <strong>$9,111</strong>, with $855 credited back for nine slots the desk re-filled</li>
-<li>A $25 deposit on services $60 and up would have collected $1,725 — while touching 39% of bookings</li>
-</ul>
-<h2>How it was tested</h2>
-<p>The shipped engine was checked against an independent Python implementation on 200 generated
+own history before you bet your goodwill on one.</p></div>
+</div></header>
+<main class="wrap">
+  <div class="desk"><div class="t"><strong>Open the tool</strong><small>Press “Try the sample business”, or drop in your own export. Nothing is uploaded anywhere.</small></div>
+    <a class="btn brass" href="No_Show_Shield.html">Open the No-Show Shield</a>
+    <a class="btn plain" href="No_Show_Shield.html" download>Download the tool (one file)</a>
+    <a class="btn plain" href="No_Show_Shield_BUNDLE.zip">Full bundle (zip)</a></div>
+
+  <h2>What it found on the sample business</h2>
+  <div class="keys">
+    <div class="keytag"><span><b>$12,267</b><small>what the first build claimed</small></span></div>
+    <div class="keytag"><span><b>$9,111</b><small>the real 12-month cost</small></span></div>
+    <div class="keytag"><span><b>$1,725</b><small>a $25 deposit would have collected</small></span></div>
+  </div>
+  <div class="card"><ul>
+    <li><i></i><span>The first build said missed appointments cost <strong>$12,267</strong> a year — wrong in both directions at once: 90 of 132 real no-shows were invisible to it (spelling variants) while 199 cancellations were charged at full price, including 162 that cost nothing</span></li>
+    <li><i></i><span>The real number: <strong>$9,111</strong>, with $855 credited back for nine slots the desk re-filled</span></li>
+    <li><i></i><span>A $25 deposit on services $60 and up would have collected $1,725 — while touching 39% of bookings</span></li>
+  </ul></div>
+
+  <h2>What's in the bundle</h2>
+  <div class="card"><ul>
+    <li><i></i><span><code>No_Show_Shield.html</code> — the tool; open it in any browser, nothing is uploaded anywhere</span></li>
+    <li><i></i><span>The three exact prompts typed on camera, and the written spec</span></li>
+    <li><i></i><span>Fictional sample data (Copperpaw Grooming Co. — 2,260 invented appointments, @example.com)</span></li>
+    <li><i></i><span><code>engine_v1.js</code> — the first build, kept verbatim, bugs and all</span></li>
+    <li><i></i><span><code>checker.py</code> — the independent Python implementation used to verify the engine</span></li>
+  </ul></div>
+
+  <h2>How it was tested</h2>
+  <p class="body">The shipped engine was checked against an independent Python implementation on 200 generated
 businesses — 84,162 fields compared, zero disagreements — plus 16 functional browser tests with
 the network blocked and a sweep proving every setting changes the output on the shipping sample
 data. The wrong turns are in the episode on purpose.</p>
-<p class="note">From the YouTube series <strong>Build It With AI</strong> — Episode 10, "Wrong in
-Both Directions." Built with AI on camera; every number above is engine output, not copy.</p>
+  <p class="note">From the YouTube series <strong>Build It With AI</strong> — Episode 10, "Wrong in
+Both Directions." Built with AI on camera; every number above is engine output, not copy. · <a href="https://www.youtube.com/@jonathangatz">YouTube</a> · <a href="https://jonathangeorgegatz.github.io/tools/">all the free tools</a></p>
+</main>
+<script>document.getElementById("theme").addEventListener("click",function(){var r=document.documentElement;r.dataset.theme=(r.dataset.theme==="dark"||(!r.dataset.theme&&matchMedia("(prefers-color-scheme: dark)").matches))?"light":"dark";});</script>
 </body>
 </html>
